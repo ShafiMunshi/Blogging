@@ -543,9 +543,9 @@ export function localizePageTitle(title: string, slug: string, locale: Locale): 
 
 export function localizeSiteName(branding: BrandingSettings, locale: Locale): string {
   if (locale === 'en') {
-    return branding.siteNameEn?.trim() || branding.siteName?.trim() || 'Vantage News';
+    return branding.siteNameEn?.trim() || branding.siteName?.trim() || 'EarlyNews24';
   }
-  return branding.siteName?.trim() || branding.siteNameEn?.trim() || 'ভ্যান্টেজ নিউজ';
+  return branding.siteName?.trim() || branding.siteNameEn?.trim() || 'EarlyNews24';
 }
 
 export function formatLocalizedNumber(value: string | number, locale: Locale): string {

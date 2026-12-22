@@ -11,8 +11,8 @@ import type {
 
 export const DEFAULT_SETTINGS: WebsiteSettingsBundle = {
   branding: {
-    siteName: 'ভ্যান্টেজ নিউজ',
-    siteNameEn: 'Vantage News',
+    siteName: 'EarlyNews24',
+    siteNameEn: 'EarlyNews24',
     tagline: 'সত্য, নিরপেক্ষ ও আধুনিক সাংবাদিকতা',
     logoContent: 'Independent News & Editorial Portal',
     logoUploadedAt: '2026-12-22T18:00:00.000Z',

@@ -80,7 +80,7 @@ export function NewsCard({
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-navy-900 text-white/60 text-xs">
-            {locale === 'bn' ? 'ভ্যান্টেজ নিউজ' : 'Vantage News'}
+            EarlyNews24
           </div>
         )}
         {post.category && (

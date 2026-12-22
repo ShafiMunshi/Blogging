@@ -86,7 +86,7 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleNav = ADMIN_NAV.filter((item) => hasMinimumRole(profile.role, item.minRole));
-  const siteName = branding ? localizeSiteName(branding, locale) : 'Vantage News';
+  const siteName = branding ? localizeSiteName(branding, locale) : 'EarlyNews24';
   const initials = siteName
     .split(/\s+/)
     .slice(0, 2)
