@@ -4,7 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Flame, TrendingUp, Eye } from 'lucide-react';
 import type { Advertisement, Post } from '@/types/database';
-import { formatBengaliDate, toBengaliDigits } from '@/lib/utils/bangla';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 import { AdSlot } from '@/components/public/AdSlot';
 
 interface SidebarProps {
@@ -22,6 +27,7 @@ export function Sidebar({
   sidebarMiddleAd,
   timezone = 'Asia/Dhaka',
 }: SidebarProps) {
+  const { locale, t } = useLocale();
   const [activeTab, setActiveTab] = useState<'mostRead' | 'trending'>('mostRead');
   const activeList = activeTab === 'mostRead' ? mostRead : trending;
 
@@ -43,7 +49,7 @@ export function Sidebar({
             }`}
           >
             <Eye className="w-4 h-4" />
-            <span>সর্বাধিক পঠিত</span>
+            <span>{t.public.mostRead}</span>
           </button>
           <button
             type="button"
@@ -55,7 +61,7 @@ export function Sidebar({
             }`}
           >
             <TrendingUp className="w-4 h-4" />
-            <span>ট্রেন্ডিং</span>
+            <span>{t.public.trending}</span>
           </button>
         </div>
 
@@ -64,7 +70,7 @@ export function Sidebar({
             activeList.map((post, idx) => (
               <li key={post.id} className="py-3 flex items-start gap-3 group">
                 <span className="shrink-0 w-7 h-7 rounded-sm bg-navy-900 text-white text-xs font-bold flex items-center justify-center mt-0.5 group-hover:bg-brand-red transition-colors">
-                  {toBengaliDigits(idx + 1)}
+                  {formatLocalizedNumber(idx + 1, locale)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <Link
@@ -76,17 +82,17 @@ export function Sidebar({
                   <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-500">
                     {post.category && (
                       <span style={{ color: post.category.color || '#C81E1E' }} className="font-semibold">
-                        {post.category.name}
+                        {localizeCategoryName(post.category.name, post.category.slug, locale)}
                       </span>
                     )}
                     <span>•</span>
-                    <span>{formatBengaliDate(post.published_at || post.created_at, timezone)}</span>
+                    <span>{formatLocalizedDate(post.published_at || post.created_at, locale, timezone)}</span>
                   </div>
                 </div>
               </li>
             ))
           ) : (
-            <li className="py-6 text-center text-xs text-gray-500">কোনো সংবাদ পাওয়া যায়নি।</li>
+            <li className="py-6 text-center text-xs text-gray-500">{t.public.noPopularPosts}</li>
           )}
         </ol>
       </div>
@@ -99,7 +105,7 @@ export function Sidebar({
         <div className="bg-white border border-gray-200 rounded-sm p-4">
           <div className="flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-navy-900">
             <Flame className="w-4 h-4 text-brand-red" />
-            <h3 className="bengali-heading text-base font-bold text-navy-900">জনপ্রিয় সংবাদ</h3>
+            <h3 className="bengali-heading text-base font-bold text-navy-900">{t.public.popular}</h3>
           </div>
           <div className="space-y-3">
             {trending.slice(0, 3).map((post) => (
@@ -122,7 +128,7 @@ export function Sidebar({
                     {post.title}
                   </p>
                   <span className="text-[11px] text-gray-500">
-                    {formatBengaliDate(post.published_at || post.created_at, timezone)}
+                    {formatLocalizedDate(post.published_at || post.created_at, locale, timezone)}
                   </span>
                 </div>
               </Link>

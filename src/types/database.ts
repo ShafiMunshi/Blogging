@@ -230,6 +230,8 @@ export interface BrandingSettings {
   siteName: string;
   siteNameEn: string;
   tagline: string;
+  logoContent?: string;
+  logoUploadedAt?: string;
   desktopLogoUrl: string;
   mobileLogoUrl: string;
   darkLogoUrl: string;

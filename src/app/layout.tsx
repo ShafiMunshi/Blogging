@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { Hind_Siliguri, Noto_Sans_Bengali } from 'next/font/google';
 import { getWebsiteSettings } from '@/features/public/queries';
 import { getSiteUrl } from '@/lib/supabase/config';
+import { getServerLocale } from '@/lib/i18n/server';
+import { LocaleProvider } from '@/lib/i18n/LocaleProvider';
+import { localizeSiteName } from '@/lib/i18n/translations';
 import './globals.css';
 
 const notoSansBengali = Noto_Sans_Bengali({
@@ -19,22 +22,26 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getWebsiteSettings();
+  const [settings, locale] = await Promise.all([getWebsiteSettings(), getServerLocale()]);
   const siteUrl = getSiteUrl();
+  const displaySiteName = localizeSiteName(settings.branding, locale);
 
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: settings.seo.defaultTitle || settings.branding.siteName,
-      template: `%s | ${settings.branding.siteName}`,
+      default:
+        locale === 'en'
+          ? displaySiteName
+          : settings.seo.defaultTitle || displaySiteName,
+      template: `%s | ${displaySiteName}`,
     },
     description: settings.seo.defaultDescription,
     keywords: settings.seo.defaultKeywords,
     icons: settings.branding.faviconUrl ? { icon: settings.branding.faviconUrl } : undefined,
     openGraph: {
       type: 'website',
-      siteName: settings.branding.siteName,
-      title: settings.seo.defaultTitle,
+      siteName: displaySiteName,
+      title: locale === 'en' ? displaySiteName : settings.seo.defaultTitle,
       description: settings.seo.defaultDescription,
       url: siteUrl,
       images: settings.branding.defaultOgImageUrl
@@ -43,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      title: settings.seo.defaultTitle,
+      title: locale === 'en' ? displaySiteName : settings.seo.defaultTitle,
       description: settings.seo.defaultDescription,
     },
     robots: {
@@ -56,19 +63,21 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
+
   return (
     <html
-      lang="bn"
+      lang={locale}
       className={`${notoSansBengali.variable} ${hindSiliguri.variable}`}
       suppressHydrationWarning
     >
       <body className="font-sans antialiased bg-[#F8F9FA] text-gray-900 min-h-screen flex flex-col">
-        {children}
+        <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>
       </body>
     </html>
   );

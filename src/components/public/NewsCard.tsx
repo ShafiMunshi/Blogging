@@ -1,13 +1,19 @@
 import Link from 'next/link';
 import { Clock, User } from 'lucide-react';
 import type { Post } from '@/types/database';
-import { formatBengaliDate, toBengaliDigits } from '@/lib/utils/bangla';
+import type { Locale } from '@/lib/i18n/config';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 
 interface NewsCardProps {
   post: Post;
   timezone?: string;
   variant?: 'vertical' | 'compact';
   showExcerpt?: boolean;
+  locale?: Locale;
 }
 
 export function NewsCard({
@@ -15,8 +21,12 @@ export function NewsCard({
   timezone = 'Asia/Dhaka',
   variant = 'vertical',
   showExcerpt = true,
+  locale = 'en',
 }: NewsCardProps) {
-  const dateText = formatBengaliDate(post.published_at || post.created_at, timezone);
+  const dateText = formatLocalizedDate(post.published_at || post.created_at, locale, timezone);
+  const categoryLabel = post.category
+    ? localizeCategoryName(post.category.name, post.category.slug, locale)
+    : null;
 
   if (variant === 'compact') {
     return (
@@ -42,7 +52,7 @@ export function NewsCard({
               style={{ color: post.category.color || '#C81E1E' }}
               className="text-[11px] font-bold uppercase tracking-wide hover:underline"
             >
-              {post.category.name}
+              {categoryLabel}
             </Link>
           )}
           <h3 className="bengali-heading text-sm sm:text-[15px] font-semibold text-gray-900 group-hover:text-brand-red transition-colors line-clamp-2 mt-0.5">
@@ -70,7 +80,7 @@ export function NewsCard({
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-navy-900 text-white/60 text-xs">
-            ভ্যান্টেজ নিউজ
+            {locale === 'bn' ? 'ভ্যান্টেজ নিউজ' : 'Vantage News'}
           </div>
         )}
         {post.category && (
@@ -78,7 +88,7 @@ export function NewsCard({
             style={{ backgroundColor: post.category.color || '#C81E1E' }}
             className="absolute top-2.5 left-2.5 px-2 py-0.5 text-[11px] font-semibold text-white rounded-sm shadow-sm"
           >
-            {post.category.name}
+            {categoryLabel}
           </span>
         )}
       </Link>
@@ -108,7 +118,7 @@ export function NewsCard({
             <span>{dateText}</span>
             <span className="inline-flex items-center gap-0.5 text-gray-400">
               <Clock className="w-3 h-3" />
-              {toBengaliDigits(post.reading_time_minutes)} মি.
+              {formatLocalizedNumber(post.reading_time_minutes, locale)} {locale === 'bn' ? 'মি.' : 'min'}
             </span>
           </div>
         </div>

@@ -18,6 +18,9 @@ import {
   Youtube,
 } from 'lucide-react';
 import type { NavigationItem, WebsiteSettingsBundle } from '@/types/database';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import { localizeNavLabel, localizeSiteName } from '@/lib/i18n/translations';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { cn } from '@/lib/utils/cn';
 
 interface SiteHeaderProps {
@@ -35,6 +38,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,6 +53,9 @@ export function SiteHeader({
 
   const primaryBg = settings.appearance.primaryColor || '#0F1E36';
   const accentColor = settings.appearance.accentColor || '#C81E1E';
+  const displaySiteName = localizeSiteName(settings.branding, locale);
+  const secondarySiteName =
+    locale === 'en' ? settings.branding.siteName : settings.branding.siteNameEn;
 
   return (
     <header className="w-full border-b border-gray-200 bg-white sticky top-0 z-40 shadow-sm">
@@ -56,16 +63,30 @@ export function SiteHeader({
       <div style={{ backgroundColor: primaryBg }} className="text-gray-200 text-xs">
         <div className="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-medium text-white">{bengaliDate}</span>
-            {settings.general.showEnglishDate && englishDate && (
+            {locale === 'en' ? (
               <>
-                <span className="text-gray-500 hidden sm:inline">|</span>
-                <span className="text-gray-300 hidden sm:inline">{englishDate}</span>
+                <span className="font-medium text-white">{englishDate}</span>
+                {bengaliDate && (
+                  <>
+                    <span className="text-gray-500 hidden sm:inline">|</span>
+                    <span className="text-gray-300 hidden sm:inline">{bengaliDate}</span>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-white">{bengaliDate}</span>
+                {settings.general.showEnglishDate && englishDate && (
+                  <>
+                    <span className="text-gray-500 hidden sm:inline">|</span>
+                    <span className="text-gray-300 hidden sm:inline">{englishDate}</span>
+                  </>
+                )}
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <div className="hidden md:flex items-center gap-3 text-gray-300">
               {settings.general.contactEmail && (
                 <a
@@ -84,7 +105,7 @@ export function SiteHeader({
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center gap-2.5">
               {settings.social.facebook && (
                 <a
                   href={settings.social.facebook}
@@ -142,12 +163,14 @@ export function SiteHeader({
               )}
             </div>
 
+            <LanguageSwitcher variant="dark" />
+
             <Link
               href="/admin"
               className="inline-flex items-center gap-1 text-[11px] text-gray-300 hover:text-white border-l border-gray-700 pl-3"
             >
               <Lock className="w-3 h-3" />
-              <span>অ্যাডমিন</span>
+              <span>{t.common.admin}</span>
             </Link>
           </div>
         </div>
@@ -169,45 +192,50 @@ export function SiteHeader({
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link href="/" className="flex flex-col group">
-              {settings.branding.desktopLogoUrl ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={settings.branding.desktopLogoUrl}
-                    alt={settings.branding.siteName}
-                    className="hidden sm:block h-11 w-auto object-contain"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={settings.branding.mobileLogoUrl || settings.branding.desktopLogoUrl}
-                    alt={settings.branding.siteName}
-                    className="sm:hidden h-9 w-auto object-contain"
-                  />
-                </>
-              ) : (
+            <Link href="/" className="flex items-center gap-3 group">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={settings.branding.desktopLogoUrl || '/images/vantage-logo.svg'}
+                alt={displaySiteName}
+                className="hidden sm:block h-11 w-auto max-w-[180px] object-contain shrink-0"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  settings.branding.mobileLogoUrl ||
+                  settings.branding.desktopLogoUrl ||
+                  '/images/vantage-logo.svg'
+                }
+                alt={displaySiteName}
+                className="sm:hidden h-9 w-auto max-w-[120px] object-contain shrink-0"
+              />
+              <div className="flex flex-col">
                 <div className="flex items-baseline gap-2">
                   <span
                     style={{ color: primaryBg }}
-                    className="bengali-heading text-2xl sm:text-3xl font-bold tracking-tight"
+                    className="bengali-heading text-xl sm:text-2xl font-bold tracking-tight leading-none"
                   >
-                    {settings.branding.siteName}
+                    {displaySiteName}
                   </span>
-                  {settings.branding.siteNameEn && (
+                  {secondarySiteName && secondarySiteName !== displaySiteName && (
                     <span
                       style={{ color: accentColor }}
-                      className="hidden md:inline text-xs font-bold uppercase tracking-widest border-l border-gray-300 pl-2"
+                      className="hidden md:inline text-[11px] font-bold uppercase tracking-widest border-l border-gray-300 pl-2"
                     >
-                      {settings.branding.siteNameEn}
+                      {secondarySiteName}
                     </span>
                   )}
                 </div>
-              )}
-              {settings.branding.tagline && (
-                <span className="text-[11px] sm:text-xs text-gray-600 mt-0.5">
-                  {settings.branding.tagline}
-                </span>
-              )}
+                {(locale === 'en'
+                  ? settings.branding.logoContent || settings.branding.tagline
+                  : settings.branding.tagline || settings.branding.logoContent) && (
+                  <span className="text-[11px] sm:text-xs text-gray-600 mt-0.5 line-clamp-1">
+                    {locale === 'en'
+                      ? settings.branding.logoContent || settings.branding.tagline
+                      : settings.branding.tagline || settings.branding.logoContent}
+                  </span>
+                )}
+              </div>
             </Link>
           </div>
 
@@ -218,7 +246,7 @@ export function SiteHeader({
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border border-gray-200 text-navy-900 hover:border-brand-red hover:text-brand-red transition-colors"
             >
               <span className="w-2 h-2 rounded-full bg-brand-red animate-pulse" />
-              ভিডিও সংবাদ
+              {t.public.videoNews}
             </Link>
 
             {searchOpen ? (
@@ -227,7 +255,7 @@ export function SiteHeader({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="সংবাদ খুঁজুন..."
+                  placeholder={t.common.searchPlaceholder}
                   autoFocus
                   className="w-40 sm:w-64 h-9 px-3 text-sm border border-gray-300 rounded-sm focus:outline-none focus:ring-2 focus:ring-navy-700"
                 />
@@ -236,7 +264,7 @@ export function SiteHeader({
                   style={{ backgroundColor: accentColor }}
                   className="h-9 px-3 text-white text-xs font-semibold rounded-sm hover:opacity-90"
                 >
-                  খুঁজুন
+                  {t.common.searchButton}
                 </button>
                 <button
                   type="button"
@@ -251,11 +279,11 @@ export function SiteHeader({
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                aria-label="Search"
+                aria-label={t.common.search}
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-sm border border-gray-300 text-sm text-gray-700 hover:border-navy-900 hover:text-navy-900 transition-colors"
               >
                 <Search className="w-4 h-4" />
-                <span className="hidden sm:inline text-xs font-medium">অনুসন্ধান</span>
+                <span className="hidden sm:inline text-xs font-medium">{t.common.search}</span>
               </button>
             )}
           </div>
@@ -275,6 +303,7 @@ export function SiteHeader({
               const isActive =
                 href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
               const hasChildren = (item.children?.length ?? 0) > 0;
+              const displayLabel = localizeNavLabel(item.label, href, locale);
 
               return (
                 <li key={item.id} className="relative group shrink-0">
@@ -288,7 +317,7 @@ export function SiteHeader({
                       isActive && 'text-white font-semibold'
                     )}
                   >
-                    <span>{item.label}</span>
+                    <span>{displayLabel}</span>
                     {hasChildren && <ChevronDown className="w-3.5 h-3.5 opacity-80" />}
                   </Link>
 
@@ -300,7 +329,7 @@ export function SiteHeader({
                             href={child.href || '/'}
                             className="block px-4 py-2 text-sm text-gray-800 hover:bg-gray-50 hover:text-brand-red"
                           >
-                            {child.label}
+                            {localizeNavLabel(child.label, child.href, locale)}
                           </Link>
                         </li>
                       ))}
@@ -330,7 +359,7 @@ export function SiteHeader({
                       isActive ? 'bg-brand-red text-white' : 'text-gray-200 hover:bg-navy-800'
                     )}
                   >
-                    {item.label}
+                    {localizeNavLabel(item.label, href, locale)}
                   </Link>
                   {(item.children?.length ?? 0) > 0 && (
                     <div className="pl-4 space-y-0.5">
@@ -341,7 +370,7 @@ export function SiteHeader({
                           onClick={() => setMobileMenuOpen(false)}
                           className="block px-3 py-1.5 text-xs text-gray-300 hover:text-white"
                         >
-                          — {child.label}
+                          — {localizeNavLabel(child.label, child.href, locale)}
                         </Link>
                       ))}
                     </div>
@@ -349,13 +378,16 @@ export function SiteHeader({
                 </div>
               );
             })}
-            <div className="pt-2 mt-2 border-t border-navy-800 flex items-center gap-3 text-xs text-gray-300">
-              <Link href="/videos" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
-                ভিডিও সংবাদ
-              </Link>
-              <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
-                যোগাযোগ
-              </Link>
+            <div className="pt-2 mt-2 border-t border-navy-800 flex items-center justify-between gap-3 text-xs text-gray-300">
+              <div className="flex items-center gap-3">
+                <Link href="/videos" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
+                  {t.public.videoNews}
+                </Link>
+                <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="hover:text-white">
+                  {t.public.contact}
+                </Link>
+              </div>
+              <LanguageSwitcher variant="dark" />
             </div>
           </div>
         </div>

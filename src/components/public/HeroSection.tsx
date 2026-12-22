@@ -1,21 +1,29 @@
 import Link from 'next/link';
 import { ArrowRight, Calendar, User } from 'lucide-react';
 import type { Post } from '@/types/database';
-import { formatBengaliDate } from '@/lib/utils/bangla';
+import type { Locale } from '@/lib/i18n/config';
+import {
+  formatLocalizedDate,
+  getTranslations,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 import { NewsCard } from '@/components/public/NewsCard';
 
 interface HeroSectionProps {
   heroMain: Post | null;
   heroSecondary: Post[];
   timezone?: string;
+  locale?: Locale;
 }
 
 export function HeroSection({
   heroMain,
   heroSecondary,
   timezone = 'Asia/Dhaka',
+  locale = 'en',
 }: HeroSectionProps) {
   if (!heroMain && heroSecondary.length === 0) return null;
+  const t = getTranslations(locale);
 
   return (
     <section className="max-w-7xl mx-auto px-4 pt-6 pb-4">
@@ -41,7 +49,7 @@ export function HeroSection({
                     style={{ backgroundColor: heroMain.category.color || '#C81E1E' }}
                     className="inline-block px-2.5 py-1 text-xs font-bold rounded-sm mb-3 hover:opacity-90"
                   >
-                    {heroMain.category.name}
+                    {localizeCategoryName(heroMain.category.name, heroMain.category.slug, locale)}
                   </Link>
                 )}
 
@@ -70,7 +78,7 @@ export function HeroSection({
                     )}
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5" />
-                      {formatBengaliDate(heroMain.published_at || heroMain.created_at, timezone)}
+                      {formatLocalizedDate(heroMain.published_at || heroMain.created_at, locale, timezone)}
                     </span>
                   </div>
 
@@ -78,7 +86,7 @@ export function HeroSection({
                     href={`/news/${heroMain.slug}`}
                     className="inline-flex items-center gap-1 text-white font-semibold hover:text-red-300"
                   >
-                    <span>বিস্তারিত পড়ুন</span>
+                    <span>{t.common.readMore}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -86,7 +94,7 @@ export function HeroSection({
             </article>
           ) : (
             <div className="border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500">
-              অ্যাডমিন প্যানেল থেকে মূল ফিচার্ড সংবাদ নির্বাচন করুন।
+              {t.public.noPublishedPosts}
             </div>
           )}
         </div>
@@ -94,20 +102,20 @@ export function HeroSection({
         {/* Right: Secondary Featured List */}
         <div className="lg:col-span-4 bg-white border border-gray-200 rounded-sm p-4 flex flex-col">
           <div className="flex items-center justify-between pb-2.5 mb-1 border-b-2 border-brand-red">
-            <h2 className="bengali-heading text-base font-bold text-navy-900">শীর্ষ সংবাদ</h2>
+            <h2 className="bengali-heading text-base font-bold text-navy-900">{t.public.topStories}</h2>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-red">
-              Featured
+              {t.public.featuredStory}
             </span>
           </div>
 
           <div className="flex-1 divide-y divide-gray-200">
             {heroSecondary.length > 0 ? (
               heroSecondary.map((post) => (
-                <NewsCard key={post.id} post={post} timezone={timezone} variant="compact" />
+                <NewsCard key={post.id} post={post} timezone={timezone} variant="compact" locale={locale} />
               ))
             ) : (
               <p className="py-8 text-center text-xs text-gray-500">
-                শীর্ষ সংবাদ এখনো যুক্ত করা হয়নি।
+                {t.public.noPublishedPosts}
               </p>
             )}
           </div>

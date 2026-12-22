@@ -4,12 +4,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Edit, Eye, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import type { Post } from '@/types/database';
-import { formatBengaliDate, toBengaliDigits } from '@/lib/utils/bangla';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 import { Badge, Card } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export function PostsManagerClient() {
+  const { locale, t } = useLocale();
+  const p = t.admin.posts;
   const [posts, setPosts] = useState<Post[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState('');
@@ -40,8 +47,12 @@ export function PostsManagerClient() {
 
   const handleDelete = async (id: string, permanent = false) => {
     const msg = permanent
-      ? 'আপনি কি নিশ্চিত স্থায়ীভাবে মুছে ফেলতে চান?'
-      : 'সংবাদটি ট্র্যাশে পাঠাতে চান?';
+      ? locale === 'bn'
+        ? 'আপনি কি নিশ্চিত স্থায়ীভাবে মুছে ফেলতে চান?'
+        : 'Are you sure you want to permanently delete this article?'
+      : locale === 'bn'
+      ? 'সংবাদটি ট্র্যাশে পাঠাতে চান?'
+      : 'Move this article to trash?';
     if (!window.confirm(msg)) return;
 
     await fetch(`/api/admin/posts/${id}${permanent ? '?permanent=1' : ''}`, {
@@ -63,13 +74,15 @@ export function PostsManagerClient() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="bengali-heading text-2xl font-bold text-navy-900">সংবাদ ব্যবস্থাপনা</h1>
-          <p className="text-xs text-gray-500">মোট {toBengaliDigits(total)}টি সংবাদ</p>
+          <h1 className="bengali-heading text-2xl font-bold text-navy-900">{p.title}</h1>
+          <p className="text-xs text-gray-500">
+            {formatLocalizedNumber(total, locale)} {t.public.articlesFound}
+          </p>
         </div>
         <Link href="/admin/posts/new">
           <Button variant="destructive">
             <Plus className="w-4 h-4" />
-            <span>নতুন সংবাদ</span>
+            <span>{p.createNew}</span>
           </Button>
         </Link>
       </div>
@@ -81,7 +94,7 @@ export function PostsManagerClient() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="শিরোনাম বা স্লাগ দিয়ে খুঁজুন..."
+            placeholder={p.searchPlaceholder}
             className="pl-9"
           />
         </div>
@@ -91,11 +104,11 @@ export function PostsManagerClient() {
           onChange={(e) => setStatus(e.target.value)}
           className="h-9 px-3 border border-gray-300 rounded-sm text-sm bg-white"
         >
-          <option value="">সব অবস্থা</option>
-          <option value="published">প্রকাশিত</option>
-          <option value="draft">খসড়া</option>
-          <option value="scheduled">শিডিউল</option>
-          <option value="archived">আর্কাইভ</option>
+          <option value="">{p.allStatuses}</option>
+          <option value="published">{p.published}</option>
+          <option value="draft">{p.draft}</option>
+          <option value="scheduled">{p.scheduled}</option>
+          <option value="archived">{p.archived}</option>
         </select>
 
         <Button
@@ -104,7 +117,11 @@ export function PostsManagerClient() {
           size="sm"
           onClick={() => setTrashed((v) => !v)}
         >
-          {trashed ? 'সক্রিয় সংবাদ দেখুন' : 'ট্র্যাশ দেখুন'}
+          {trashed
+            ? locale === 'bn'
+              ? 'সক্রিয় সংবাদ দেখুন'
+              : 'Show Active'
+            : p.trash}
         </Button>
       </Card>
 
@@ -114,24 +131,24 @@ export function PostsManagerClient() {
           <table className="w-full text-sm text-left">
             <thead className="bg-gray-50 text-xs text-gray-600 uppercase border-b border-gray-200">
               <tr>
-                <th className="px-4 py-3">শিরোনাম</th>
-                <th className="px-4 py-3">বিভাগ</th>
-                <th className="px-4 py-3">অবস্থা</th>
-                <th className="px-4 py-3">প্রকাশের তারিখ</th>
-                <th className="px-4 py-3 text-right">অ্যাকশন</th>
+                <th className="px-4 py-3">{t.common.title}</th>
+                <th className="px-4 py-3">{p.category}</th>
+                <th className="px-4 py-3">{t.common.status}</th>
+                <th className="px-4 py-3">{t.common.date}</th>
+                <th className="px-4 py-3 text-right">{t.common.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {loading ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-500 text-xs">
-                    লোড হচ্ছে...
+                    {t.common.loading}
                   </td>
                 </tr>
               ) : posts.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-500 text-xs">
-                    কোনো সংবাদ পাওয়া যায়নি।
+                    {p.noPosts}
                   </td>
                 </tr>
               ) : (
@@ -140,14 +157,18 @@ export function PostsManagerClient() {
                     <td className="px-4 py-3 max-w-md">
                       <p className="font-semibold text-gray-900 line-clamp-1">{post.title}</p>
                       <div className="flex items-center gap-1.5 mt-1">
-                        {post.is_breaking && <Badge variant="red">ব্রেকিং</Badge>}
+                        {post.is_breaking && (
+                          <Badge variant="red">{t.public.breakingNews}</Badge>
+                        )}
                         {post.homepage_slot !== 'none' && (
                           <Badge variant="navy">{post.homepage_slot}</Badge>
                         )}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-700">
-                      {post.category?.name || '—'}
+                      {post.category
+                        ? localizeCategoryName(post.category.name, post.category.slug, locale)
+                        : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <Badge
@@ -163,7 +184,7 @@ export function PostsManagerClient() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-500">
-                      {formatBengaliDate(post.published_at || post.created_at)}
+                      {formatLocalizedDate(post.published_at || post.created_at, locale)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
@@ -173,14 +194,14 @@ export function PostsManagerClient() {
                               href={`/news/${post.slug}?preview=1`}
                               target="_blank"
                               className="p-1.5 text-gray-500 hover:text-navy-900"
-                              title="প্রিভিউ"
+                              title={locale === 'bn' ? 'প্রিভিউ' : 'Preview'}
                             >
                               <Eye className="w-4 h-4" />
                             </Link>
                             <Link
                               href={`/admin/posts/${post.id}/edit`}
                               className="p-1.5 text-gray-500 hover:text-navy-900"
-                              title="সম্পাদনা"
+                              title={t.common.edit}
                             >
                               <Edit className="w-4 h-4" />
                             </Link>
@@ -188,7 +209,7 @@ export function PostsManagerClient() {
                               type="button"
                               onClick={() => handleDelete(post.id, false)}
                               className="p-1.5 text-gray-500 hover:text-brand-red"
-                              title="ট্র্যাশে পাঠান"
+                              title={t.common.delete}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -199,7 +220,7 @@ export function PostsManagerClient() {
                               type="button"
                               onClick={() => handleRestore(post.id)}
                               className="p-1.5 text-emerald-600 hover:text-emerald-800"
-                              title="পুনরুদ্ধার"
+                              title={p.restore}
                             >
                               <RotateCcw className="w-4 h-4" />
                             </button>
@@ -207,7 +228,7 @@ export function PostsManagerClient() {
                               type="button"
                               onClick={() => handleDelete(post.id, true)}
                               className="p-1.5 text-brand-red hover:opacity-80"
-                              title="স্থায়ীভাবে মুছুন"
+                              title={p.permanentDelete}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

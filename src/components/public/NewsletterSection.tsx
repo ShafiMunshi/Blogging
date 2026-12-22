@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Mail, AlertCircle } from 'lucide-react';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
 
 export function NewsletterSection() {
+  const { t } = useLocale();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -24,16 +26,16 @@ export function NewsletterSection() {
 
       if (!res.ok) {
         setStatus('error');
-        setMessage(data.error || 'সাবস্ক্রিপশন সম্পন্ন করা যায়নি।');
+        setMessage(data.error || t.public.newsletterError);
         return;
       }
 
       setStatus('success');
-      setMessage(data.message || 'সফলভাবে নিউজলেটারে যুক্ত হয়েছেন।');
+      setMessage(t.public.newsletterSuccess);
       setEmail('');
     } catch {
       setStatus('error');
-      setMessage('নেটওয়ার্ক ত্রুটি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।');
+      setMessage(t.public.newsletterError);
     }
   };
 
@@ -44,13 +46,13 @@ export function NewsletterSection() {
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-400 mb-2">
               <Mail className="w-4 h-4" />
-              <span>দৈনিক নিউজলেটার</span>
+              <span>{t.public.newsletterTitle}</span>
             </div>
             <h2 className="bengali-heading text-xl sm:text-2xl font-bold text-white">
-              সকালের প্রধান খবর সরাসরি আপনার ইমেইলে পান
+              {t.public.newsletterTitle}
             </h2>
             <p className="text-sm text-gray-300 mt-1.5">
-              কোনো স্প্যাম নয়—শুধুমাত্র দিনের গুরুত্বপূর্ণ জাতীয়, আন্তর্জাতিক ও অর্থনীতির বাছাইকৃত সংবাদ।
+              {t.public.newsletterSubtitle}
             </p>
           </div>
 
@@ -61,7 +63,7 @@ export function NewsletterSection() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="আপনার ইমেইল ঠিকানা লিখুন"
+                placeholder={t.public.newsletterEmailPlaceholder}
                 aria-label="Email address"
                 className="flex-1 h-11 px-4 rounded-sm bg-white text-gray-900 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-red"
               />
@@ -70,7 +72,7 @@ export function NewsletterSection() {
                 disabled={status === 'loading'}
                 className="h-11 px-6 rounded-sm bg-brand-red hover:bg-brand-redHover text-white text-sm font-bold transition-colors disabled:opacity-60 shrink-0"
               >
-                {status === 'loading' ? 'অপেক্ষা করুন...' : 'সাবস্ক্রাইব করুন'}
+                {status === 'loading' ? t.public.newsletterSubmitting : t.public.newsletterButton}
               </button>
             </form>
 

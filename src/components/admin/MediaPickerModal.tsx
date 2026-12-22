@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Upload, X, Check } from 'lucide-react';
 import type { MediaItem } from '@/types/database';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { Button } from '@/components/ui/button';
 
 interface MediaPickerModalProps {
@@ -18,6 +19,7 @@ export function MediaPickerModal({
   onSelect,
   folder = 'editorial',
 }: MediaPickerModalProps) {
+  const { t } = useLocale();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -30,7 +32,7 @@ export function MediaPickerModal({
       const data = await res.json();
       setItems(data.media ?? []);
     } catch {
-      setError('মিডিয়া লোড করা যায়নি।');
+      setError(t.admin.media.loadError);
     } finally {
       setLoading(false);
     }
@@ -38,6 +40,7 @@ export function MediaPickerModal({
 
   useEffect(() => {
     if (open) fetchMedia();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,14 +57,14 @@ export function MediaPickerModal({
       const res = await fetch('/api/admin/media', { method: 'POST', body: formData });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'আপলোড ব্যর্থ হয়েছে।');
+        setError(data.error || t.admin.media.uploadError);
       } else if (data.media) {
         setItems((prev) => [data.media, ...prev]);
         onSelect(data.media);
         onClose();
       }
     } catch {
-      setError('আপলোডের সময় নেটওয়ার্ক ত্রুটি হয়েছে।');
+      setError(t.admin.media.networkError);
     } finally {
       setUploading(false);
     }
@@ -73,7 +76,7 @@ export function MediaPickerModal({
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <div className="bg-white rounded-sm shadow-xl max-w-4xl w-full max-h-[85vh] flex flex-col">
         <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-          <h3 className="bengali-heading text-base font-bold text-navy-900">মিডিয়া লাইব্রেরি</h3>
+          <h3 className="bengali-heading text-base font-bold text-navy-900">{t.admin.media.title}</h3>
           <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-800">
             <X className="w-5 h-5" />
           </button>
@@ -82,7 +85,7 @@ export function MediaPickerModal({
         <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-3 bg-gray-50">
           <label className="inline-flex items-center gap-2 px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold rounded-sm cursor-pointer">
             <Upload className="w-4 h-4" />
-            <span>{uploading ? 'আপলোড হচ্ছে...' : 'নতুন ছবি আপলোড করুন'}</span>
+            <span>{uploading ? t.admin.media.uploading : t.admin.media.uploadNew}</span>
             <input
               type="file"
               accept="image/*"
@@ -96,10 +99,10 @@ export function MediaPickerModal({
 
         <div className="p-4 overflow-y-auto flex-1">
           {loading ? (
-            <p className="text-center text-sm text-gray-500 py-10">লোড হচ্ছে...</p>
+            <p className="text-center text-sm text-gray-500 py-10">{t.common.loading}</p>
           ) : items.length === 0 ? (
             <p className="text-center text-sm text-gray-500 py-10">
-              কোনো ছবি পাওয়া যায়নি। উপরে থেকে আপলোড করুন।
+              {t.admin.media.empty}
             </p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -137,7 +140,7 @@ export function MediaPickerModal({
 
         <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
           <Button variant="outline" size="sm" onClick={onClose}>
-            বন্ধ করুন
+            {t.common.close}
           </Button>
         </div>
       </div>

@@ -10,6 +10,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   'image/gif',
   'image/svg+xml',
   'image/x-icon',
+  'image/vnd.microsoft.icon',
 ]);
 
 const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm']);

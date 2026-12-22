@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, AlertCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,7 +31,7 @@ export default function AdminLoginPage() {
       });
 
       if (authError) {
-        setError(authError.message || 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।');
+        setError(authError.message || t.admin.loginInvalid);
         setLoading(false);
         return;
       }
@@ -36,11 +39,7 @@ export default function AdminLoginPage() {
       router.push('/admin');
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Supabase কনফিগারেশন পাওয়া যায়নি। .env.local পরীক্ষা করুন।'
-      );
+      setError(err instanceof Error ? err.message : t.admin.loginConfigError);
       setLoading(false);
     }
   };
@@ -48,16 +47,17 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-navy-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-sm shadow-2xl border border-gray-200 overflow-hidden">
-        <div className="bg-navy-950 px-6 py-5 text-white border-b-4 border-brand-red">
+        <div className="bg-navy-950 px-6 py-5 text-white border-b-4 border-brand-red flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-sm bg-brand-red flex items-center justify-center">
+            <span className="w-8 h-8 rounded-sm bg-brand-red flex items-center justify-center shrink-0">
               <Lock className="w-4 h-4 text-white" />
             </span>
             <div>
-              <h1 className="bengali-heading text-xl font-bold">ভ্যান্টেজ নিউজ CMS</h1>
-              <p className="text-xs text-gray-300">অ্যাডমিন ও সম্পাদকীয় প্যানেল লগইন</p>
+              <h1 className="bengali-heading text-xl font-bold">{t.admin.cmsTitle}</h1>
+              <p className="text-xs text-gray-300">{t.admin.loginSubtitle}</p>
             </div>
           </div>
+          <LanguageSwitcher variant="dark" />
         </div>
 
         <form onSubmit={handleLogin} className="p-6 space-y-4">
@@ -69,7 +69,7 @@ export default function AdminLoginPage() {
           )}
 
           <div>
-            <Label htmlFor="login-email">ইমেইল ঠিকানা</Label>
+            <Label htmlFor="login-email">{t.admin.emailLabel}</Label>
             <Input
               id="login-email"
               type="email"
@@ -81,7 +81,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <Label htmlFor="login-password">পাসওয়ার্ড</Label>
+            <Label htmlFor="login-password">{t.admin.passwordLabel}</Label>
             <Input
               id="login-password"
               type="password"
@@ -93,12 +93,12 @@ export default function AdminLoginPage() {
           </div>
 
           <Button type="submit" variant="destructive" className="w-full h-10" disabled={loading}>
-            {loading ? 'যাচাই হচ্ছে...' : 'লগইন করুন'}
+            {loading ? t.admin.verifying : t.admin.loginButton}
           </Button>
 
           <div className="pt-3 border-t border-gray-100 text-center">
             <Link href="/" className="text-xs text-gray-500 hover:text-navy-900">
-              ← মূল ওয়েবসাইটে ফিরে যান
+              {t.admin.backToSite}
             </Link>
           </div>
         </form>

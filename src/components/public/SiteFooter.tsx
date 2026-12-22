@@ -1,15 +1,25 @@
 import Link from 'next/link';
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, Youtube } from 'lucide-react';
 import type { Category, StaticPage, WebsiteSettingsBundle } from '@/types/database';
+import type { Locale } from '@/lib/i18n/config';
+import {
+  getTranslations,
+  localizeCategoryName,
+  localizePageTitle,
+  localizeSiteName,
+} from '@/lib/i18n/translations';
 
 interface SiteFooterProps {
   settings: WebsiteSettingsBundle;
   categories: Category[];
   pages: StaticPage[];
+  locale?: Locale;
 }
 
-export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
+export function SiteFooter({ settings, categories, pages, locale = 'en' }: SiteFooterProps) {
   const footerBg = settings.appearance.footerBg || '#0F1E36';
+  const t = getTranslations(locale);
+  const displaySiteName = localizeSiteName(settings.branding, locale);
 
   return (
     <footer style={{ backgroundColor: footerBg }} className="text-gray-300 mt-auto border-t border-white/10">
@@ -17,19 +27,20 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand Column */}
           <div>
-            <Link href="/" className="inline-block">
-              {settings.branding.footerLogoUrl || settings.branding.darkLogoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={settings.branding.footerLogoUrl || settings.branding.darkLogoUrl}
-                  alt={settings.branding.siteName}
-                  className="h-10 w-auto object-contain"
-                />
-              ) : (
-                <span className="bengali-heading text-2xl font-bold text-white">
-                  {settings.branding.siteName}
-                </span>
-              )}
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  settings.branding.footerLogoUrl ||
+                  settings.branding.darkLogoUrl ||
+                  '/images/vantage-logo-dark.svg'
+                }
+                alt={displaySiteName}
+                className="h-9 w-auto max-w-[160px] object-contain"
+              />
+              <span className="bengali-heading text-xl font-bold text-white">
+                {displaySiteName}
+              </span>
             </Link>
             {settings.branding.tagline && (
               <p className="text-xs text-red-400 font-medium mt-1">{settings.branding.tagline}</p>
@@ -100,7 +111,7 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
           {/* Categories Column */}
           <div>
             <h3 className="bengali-heading text-base font-bold text-white pb-2 mb-4 border-b border-white/15">
-              গুরুত্বপূর্ণ বিভাগ
+              {t.public.importantCategories}
             </h3>
             <ul className="grid grid-cols-2 gap-y-2 gap-x-3 text-sm">
               {categories.slice(0, 8).map((cat) => (
@@ -109,7 +120,7 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
                     href={`/category/${cat.slug}`}
                     className="hover:text-white transition-colors"
                   >
-                    {cat.name}
+                    {localizeCategoryName(cat.name, cat.slug, locale)}
                   </Link>
                 </li>
               ))}
@@ -119,24 +130,24 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
           {/* Useful Links Column */}
           <div>
             <h3 className="bengali-heading text-base font-bold text-white pb-2 mb-4 border-b border-white/15">
-              প্রয়োজনীয় লিংক
+              {t.public.usefulLinks}
             </h3>
             <ul className="space-y-2 text-sm">
               {pages.map((page) => (
                 <li key={page.id}>
                   <Link href={`/page/${page.slug}`} className="hover:text-white transition-colors">
-                    {page.title}
+                    {localizePageTitle(page.title, page.slug, locale)}
                   </Link>
                 </li>
               ))}
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors">
-                  যোগাযোগ করুন
+                  {t.public.contactUs}
                 </Link>
               </li>
               <li>
                 <Link href="/videos" className="hover:text-white transition-colors">
-                  ভিডিও সংবাদ
+                  {t.public.videoNews}
                 </Link>
               </li>
             </ul>
@@ -145,7 +156,7 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
           {/* Contact Column */}
           <div>
             <h3 className="bengali-heading text-base font-bold text-white pb-2 mb-4 border-b border-white/15">
-              যোগাযোগ
+              {t.public.contact}
             </h3>
             <ul className="space-y-3 text-sm text-gray-300">
               {settings.general.address && (
@@ -179,13 +190,13 @@ export function SiteFooter({ settings, categories, pages }: SiteFooterProps) {
           <p>{settings.general.copyrightText}</p>
           <div className="flex items-center gap-4">
             <Link href="/page/privacy-policy" className="hover:text-white">
-              গোপনীয়তা নীতি
+              {t.public.privacyPolicy}
             </Link>
             <Link href="/page/terms" className="hover:text-white">
-              ব্যবহারের শর্তাবলী
+              {t.public.termsOfUse}
             </Link>
             <Link href="/sitemap.xml" className="hover:text-white">
-              সাইটম্যাপ
+              {t.public.sitemap}
             </Link>
           </div>
         </div>

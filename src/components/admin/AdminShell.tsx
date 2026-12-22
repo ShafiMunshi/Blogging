@@ -26,45 +26,73 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { hasMinimumRole } from '@/lib/auth/permissions';
-import type { Profile, UserRole } from '@/types/database';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import { localizeSiteName } from '@/lib/i18n/translations';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import type { BrandingSettings, Profile, UserRole } from '@/types/database';
 import { cn } from '@/lib/utils/cn';
+
+type NavKey =
+  | 'dashboard'
+  | 'posts'
+  | 'categories'
+  | 'authors'
+  | 'media'
+  | 'videos'
+  | 'advertisements'
+  | 'menus'
+  | 'pages'
+  | 'newsletter'
+  | 'settings'
+  | 'users'
+  | 'auditLogs';
 
 interface NavEntry {
   href: string;
-  label: string;
+  key: NavKey;
   icon: React.ComponentType<{ className?: string }>;
   minRole: UserRole;
 }
 
 const ADMIN_NAV: NavEntry[] = [
-  { href: '/admin', label: 'ড্যাশবোর্ড', icon: LayoutDashboard, minRole: 'author' },
-  { href: '/admin/posts', label: 'সংবাদ ব্যবস্থাপনা', icon: Newspaper, minRole: 'author' },
-  { href: '/admin/categories', label: 'বিভাগসমূহ', icon: FolderTree, minRole: 'editor' },
-  { href: '/admin/authors', label: 'লেখক ও প্রতিবেদক', icon: UserSquare2, minRole: 'editor' },
-  { href: '/admin/media', label: 'মিডিয়া লাইব্রেরি', icon: ImageIcon, minRole: 'author' },
-  { href: '/admin/videos', label: 'ভিডিও সংবাদ', icon: Video, minRole: 'editor' },
-  { href: '/admin/advertisements', label: 'বিজ্ঞাপন', icon: Megaphone, minRole: 'admin' },
-  { href: '/admin/menus', label: 'নেভিগেশন মেনু', icon: ListTree, minRole: 'admin' },
-  { href: '/admin/pages', label: 'স্ট্যাটিক পেজ', icon: FileText, minRole: 'admin' },
-  { href: '/admin/newsletter', label: 'নিউজলেটার', icon: Mail, minRole: 'admin' },
-  { href: '/admin/settings', label: 'ওয়েবসাইট সেটিংস', icon: Settings, minRole: 'admin' },
-  { href: '/admin/users', label: 'ইউজার ও রোল', icon: Users, minRole: 'admin' },
-  { href: '/admin/audit-logs', label: 'অডিট লগ', icon: History, minRole: 'admin' },
+  { href: '/admin', key: 'dashboard', icon: LayoutDashboard, minRole: 'author' },
+  { href: '/admin/posts', key: 'posts', icon: Newspaper, minRole: 'author' },
+  { href: '/admin/categories', key: 'categories', icon: FolderTree, minRole: 'editor' },
+  { href: '/admin/authors', key: 'authors', icon: UserSquare2, minRole: 'editor' },
+  { href: '/admin/media', key: 'media', icon: ImageIcon, minRole: 'author' },
+  { href: '/admin/videos', key: 'videos', icon: Video, minRole: 'editor' },
+  { href: '/admin/advertisements', key: 'advertisements', icon: Megaphone, minRole: 'admin' },
+  { href: '/admin/menus', key: 'menus', icon: ListTree, minRole: 'admin' },
+  { href: '/admin/pages', key: 'pages', icon: FileText, minRole: 'admin' },
+  { href: '/admin/newsletter', key: 'newsletter', icon: Mail, minRole: 'admin' },
+  { href: '/admin/settings', key: 'settings', icon: Settings, minRole: 'admin' },
+  { href: '/admin/users', key: 'users', icon: Users, minRole: 'admin' },
+  { href: '/admin/audit-logs', key: 'auditLogs', icon: History, minRole: 'admin' },
 ];
 
 export function AdminShell({
   profile,
+  branding,
   children,
 }: {
   profile: Profile;
+  branding?: BrandingSettings;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleNav = ADMIN_NAV.filter((item) => hasMinimumRole(profile.role, item.minRole));
+  const siteName = branding ? localizeSiteName(branding, locale) : 'Vantage News';
+  const initials = siteName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase() || 'VN';
 
   const handleSignOut = async () => {
     try {
@@ -81,11 +109,22 @@ export function AdminShell({
     <div className="flex flex-col h-full bg-navy-900 text-gray-200">
       <div className="h-14 px-4 flex items-center justify-between border-b border-white/10">
         {!collapsed && (
-          <Link href="/admin" className="flex items-center gap-2 font-bold text-white">
-            <span className="w-7 h-7 rounded-sm bg-brand-red flex items-center justify-center text-xs font-extrabold">
-              VN
-            </span>
-            <span className="bengali-heading text-base tracking-tight">Vantage CMS</span>
+          <Link href="/admin" className="flex items-center gap-2 font-bold text-white min-w-0">
+            {branding?.footerLogoUrl || branding?.desktopLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={branding.footerLogoUrl || branding.desktopLogoUrl}
+                alt={siteName}
+                className="h-7 w-auto max-w-[140px] object-contain"
+              />
+            ) : (
+              <>
+                <span className="w-7 h-7 rounded-sm bg-brand-red flex items-center justify-center text-xs font-extrabold shrink-0">
+                  {initials}
+                </span>
+                <span className="bengali-heading text-base tracking-tight truncate">{siteName}</span>
+              </>
+            )}
           </Link>
         )}
         <button
@@ -101,6 +140,7 @@ export function AdminShell({
       <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
         {visibleNav.map((item) => {
           const Icon = item.icon;
+          const label = t.admin.nav[item.key];
           const active =
             item.href === '/admin'
               ? pathname === '/admin'
@@ -111,7 +151,7 @@ export function AdminShell({
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              title={collapsed ? item.label : undefined}
+              title={collapsed ? label : undefined}
               className={cn(
                 'flex items-center gap-3 px-3 py-2 rounded-sm text-sm font-medium transition-colors',
                 active
@@ -120,7 +160,7 @@ export function AdminShell({
               )}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              {!collapsed && <span className="truncate">{label}</span>}
             </Link>
           );
         })}
@@ -144,7 +184,7 @@ export function AdminShell({
           className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 rounded-sm transition-colors"
         >
           <LogOut className="w-4 h-4 shrink-0" />
-          {!collapsed && <span>লগআউট</span>}
+          {!collapsed && <span>{t.admin.logout}</span>}
         </button>
       </div>
     </div>
@@ -175,8 +215,8 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="h-14 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -185,24 +225,25 @@ export function AdminShell({
             >
               <Menu className="w-4 h-4" />
             </button>
-            <span className="text-sm font-semibold text-gray-700">
-              ভ্যান্টেজ নিউজ এডিটোরিয়াল প্যানেল
+            <span className="text-sm font-semibold text-gray-700 truncate">
+              {siteName} — {t.admin.panelTitle}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <LanguageSwitcher variant="light" />
             <Link
               href="/admin/posts/new"
               className="px-3 py-1.5 bg-brand-red hover:bg-brand-redHover text-white text-xs font-semibold rounded-sm transition-colors"
             >
-              + নতুন সংবাদ
+              {t.admin.newArticle}
             </Link>
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1 text-xs font-medium text-navy-900 hover:text-brand-red border border-gray-200 px-2.5 py-1.5 rounded-sm bg-gray-50"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-navy-900 hover:text-brand-red border border-gray-200 px-2.5 py-1.5 rounded-sm bg-gray-50"
             >
-              <span>ওয়েবসাইট দেখুন</span>
+              <span>{t.admin.viewWebsite}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>

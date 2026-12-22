@@ -11,8 +11,15 @@ import {
 } from '@/features/public/queries';
 import { getCurrentUserProfile } from '@/lib/auth/server';
 import { getSiteUrl } from '@/lib/supabase/config';
+import { getServerLocale } from '@/lib/i18n/server';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  getTranslations,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 import { buildBreadcrumbJsonLd, buildNewsArticleJsonLd } from '@/lib/seo/structured-data';
-import { formatBengaliDate, sanitizeHtml, toBengaliDigits } from '@/lib/utils/bangla';
+import { sanitizeHtml } from '@/lib/utils/bangla';
 import { AdSlot } from '@/components/public/AdSlot';
 import { Sidebar } from '@/components/public/Sidebar';
 import { NewsCard } from '@/components/public/NewsCard';
@@ -65,26 +72,31 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
     allowPreview = Boolean(profile);
   }
 
-  const [post, settings, ads, homeData] = await Promise.all([
+  const [post, settings, ads, homeData, locale] = await Promise.all([
     getPostBySlug(slug, allowPreview),
     getWebsiteSettings(),
     getActiveAdvertisements(),
     getHomepageData(),
+    getServerLocale(),
   ]);
 
   if (!post) notFound();
 
+  const t = getTranslations(locale);
   const relatedPosts = await getRelatedPosts(post.id, post.primary_category_id, 4);
   const tz = settings.general.timezone || 'Asia/Dhaka';
   const siteUrl = getSiteUrl();
   const shareUrl = encodeURIComponent(`${siteUrl}/news/${post.slug}`);
   const shareTitle = encodeURIComponent(post.title);
+  const catLabel = post.category
+    ? localizeCategoryName(post.category.name, post.category.slug, locale)
+    : null;
 
   const articleJsonLd = buildNewsArticleJsonLd(post, settings);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
-    { name: 'প্রচ্ছদ', url: '/' },
+    { name: t.common.home, url: '/' },
     ...(post.category
-      ? [{ name: post.category.name, url: `/category/${post.category.slug}` }]
+      ? [{ name: catLabel || post.category.name, url: `/category/${post.category.slug}` }]
       : []),
     { name: post.title, url: `/news/${post.slug}` },
   ]);
@@ -110,12 +122,12 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
 
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 mb-4 flex-wrap">
-        <Link href="/" className="hover:text-brand-red">প্রচ্ছদ</Link>
+        <Link href="/" className="hover:text-brand-red">{t.common.home}</Link>
         <ChevronRight className="w-3.5 h-3.5" />
         {post.category && (
           <>
             <Link href={`/category/${post.category.slug}`} className="hover:text-brand-red font-medium">
-              {post.category.name}
+              {catLabel}
             </Link>
             <ChevronRight className="w-3.5 h-3.5" />
           </>
@@ -132,7 +144,7 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
               style={{ backgroundColor: post.category.color || '#C81E1E' }}
               className="inline-block px-2.5 py-1 text-xs font-bold text-white rounded-sm mb-3"
             >
-              {post.category.name}
+              {catLabel}
             </Link>
           )}
 
@@ -161,16 +173,16 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-gray-400" />
                 <span>
-                  প্রকাশিত: {formatBengaliDate(post.published_at || post.created_at, tz, { includeTime: true })}
+                  {t.public.publishedOn}: {formatLocalizedDate(post.published_at || post.created_at, locale, tz, { includeTime: true })}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-4 h-4 text-gray-400" />
-                <span>{toBengaliDigits(post.reading_time_minutes)} মিনিট পড়া</span>
+                <span>{formatLocalizedNumber(post.reading_time_minutes, locale)} {t.common.minRead}</span>
               </span>
               <span className="inline-flex items-center gap-1">
                 <Eye className="w-4 h-4 text-gray-400" />
-                <span>{toBengaliDigits(post.view_count)} বার পঠিত</span>
+                <span>{formatLocalizedNumber(post.view_count, locale)} {t.common.views}</span>
               </span>
             </div>
 
@@ -226,7 +238,7 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
           {post.tags && post.tags.length > 0 && (
             <div className="mt-8 pt-5 border-t border-gray-200 flex items-center flex-wrap gap-2">
               <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 mr-1">
-                <TagIcon className="w-3.5 h-3.5" /> ট্যাগ:
+                <TagIcon className="w-3.5 h-3.5" /> {t.public.tags}:
               </span>
               {post.tags.map((tag) => (
                 <Link
@@ -274,11 +286,11 @@ export default async function ArticleDetailPage({ params, searchParams }: PagePr
           {relatedPosts.length > 0 && (
             <section className="mt-10 pt-6 border-t-2 border-navy-900">
               <h2 className="bengali-heading text-xl font-bold text-navy-900 mb-4">
-                সম্পর্কিত সংবাদ
+                {t.public.relatedNews}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {relatedPosts.map((related) => (
-                  <NewsCard key={related.id} post={related} timezone={tz} showExcerpt={false} />
+                  <NewsCard key={related.id} post={related} timezone={tz} showExcerpt={false} locale={locale} />
                 ))}
               </div>
             </section>

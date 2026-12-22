@@ -2,8 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCategoryWithPosts, getWebsiteSettings } from '@/features/public/queries';
+import { getServerLocale } from '@/lib/i18n/server';
+import {
+  formatLocalizedNumber,
+  getTranslations,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 import { NewsCard } from '@/components/public/NewsCard';
-import { toBengaliDigits } from '@/lib/utils/bangla';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -26,15 +31,18 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const page = Math.max(1, Number(pageParam) || 1);
   const pageSize = 12;
 
-  const [{ category, posts, total }, settings] = await Promise.all([
+  const [{ category, posts, total }, settings, locale] = await Promise.all([
     getCategoryWithPosts(slug, page, pageSize),
     getWebsiteSettings(),
+    getServerLocale(),
   ]);
 
   if (!category) notFound();
 
+  const t = getTranslations(locale);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const tz = settings.general.timezone || 'Asia/Dhaka';
+  const catLabel = localizeCategoryName(category.name, category.slug, locale);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -44,26 +52,26 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       >
         <div>
           <h1 className="bengali-heading text-2xl sm:text-3xl font-bold text-navy-900">
-            {category.name}
+            {catLabel}
           </h1>
           {category.description && (
             <p className="text-sm text-gray-600 mt-1">{category.description}</p>
           )}
         </div>
         <span className="text-xs text-gray-500">
-          মোট {toBengaliDigits(total)}টি সংবাদ
+          {formatLocalizedNumber(total, locale)} {t.public.articlesFound}
         </span>
       </div>
 
       {posts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {posts.map((post) => (
-            <NewsCard key={post.id} post={post} timezone={tz} />
+            <NewsCard key={post.id} post={post} timezone={tz} locale={locale} />
           ))}
         </div>
       ) : (
         <div className="bg-white border border-gray-200 p-12 text-center text-gray-500 text-sm">
-          এই বিভাগে এখনো কোনো সংবাদ প্রকাশিত হয়নি।
+          {t.public.categoryEmpty}
         </div>
       )}
 
@@ -74,18 +82,18 @@ export default async function CategoryPage({ params, searchParams }: Props) {
               href={`/category/${category.slug}?page=${page - 1}`}
               className="px-4 py-2 text-sm border border-gray-300 bg-white hover:bg-gray-50 rounded-sm"
             >
-              পূর্ববর্তী
+              {locale === 'bn' ? 'পূর্ববর্তী' : 'Previous'}
             </Link>
           )}
           <span className="px-3 py-2 text-sm text-gray-600">
-            পৃষ্ঠা {toBengaliDigits(page)} / {toBengaliDigits(totalPages)}
+            {locale === 'bn' ? 'পৃষ্ঠা' : 'Page'} {formatLocalizedNumber(page, locale)} / {formatLocalizedNumber(totalPages, locale)}
           </span>
           {page < totalPages && (
             <Link
               href={`/category/${category.slug}?page=${page + 1}`}
               className="px-4 py-2 text-sm border border-gray-300 bg-white hover:bg-gray-50 rounded-sm"
             >
-              পরবর্তী
+              {locale === 'bn' ? 'পরবর্তী' : 'Next'}
             </Link>
           )}
         </div>

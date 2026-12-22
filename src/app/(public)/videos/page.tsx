@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Play, Video } from 'lucide-react';
 import { getPublishedVideos, getWebsiteSettings } from '@/features/public/queries';
-import { formatBengaliDate, toBengaliDigits } from '@/lib/utils/bangla';
+import { getServerLocale } from '@/lib/i18n/server';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  getTranslations,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 
 export const metadata: Metadata = {
-  title: 'ভিডিও সংবাদ',
-  description: 'ভ্যান্টেজ নিউজের সর্বশেষ ভিডিও প্রতিবেদন ও বিশ্লেষণ',
+  title: 'Video News',
+  description: 'Latest video news reports and analysis',
 };
 
 interface Props {
@@ -18,11 +24,13 @@ export default async function VideosListingPage({ searchParams }: Props) {
   const page = Math.max(1, Number(pageParam) || 1);
   const pageSize = 12;
 
-  const [{ videos, total }, settings] = await Promise.all([
+  const [{ videos, total }, settings, locale] = await Promise.all([
     getPublishedVideos(page, pageSize),
     getWebsiteSettings(),
+    getServerLocale(),
   ]);
 
+  const t = getTranslations(locale);
   const tz = settings.general.timezone || 'Asia/Dhaka';
 
   return (
@@ -33,10 +41,12 @@ export default async function VideosListingPage({ searchParams }: Props) {
             <Video className="w-4 h-4" />
           </span>
           <h1 className="bengali-heading text-2xl sm:text-3xl font-bold text-navy-900">
-            ভিডিও সংবাদ
+            {t.public.videoNews}
           </h1>
         </div>
-        <span className="text-xs text-gray-500">মোট {toBengaliDigits(total)}টি ভিডিও</span>
+        <span className="text-xs text-gray-500">
+          {formatLocalizedNumber(total, locale)} {locale === 'bn' ? 'টি ভিডিও' : 'videos'}
+        </span>
       </div>
 
       {videos.length > 0 ? (
@@ -76,14 +86,14 @@ export default async function VideosListingPage({ searchParams }: Props) {
               <div className="p-4 flex flex-col flex-1">
                 {video.category && (
                   <span className="text-[11px] font-bold text-brand-red mb-1">
-                    {video.category.name}
+                    {localizeCategoryName(video.category.name, video.category.slug, locale)}
                   </span>
                 )}
                 <h2 className="bengali-heading text-base font-bold text-gray-900 group-hover:text-brand-red line-clamp-2">
                   <Link href={`/videos/${video.slug}`}>{video.title}</Link>
                 </h2>
                 <p className="text-xs text-gray-500 mt-auto pt-3">
-                  {formatBengaliDate(video.published_at || video.created_at, tz)}
+                  {formatLocalizedDate(video.published_at || video.created_at, locale, tz)}
                 </p>
               </div>
             </article>
@@ -91,7 +101,7 @@ export default async function VideosListingPage({ searchParams }: Props) {
         </div>
       ) : (
         <div className="bg-white border border-gray-200 p-12 text-center text-sm text-gray-500">
-          এখনো কোনো ভিডিও প্রকাশিত হয়নি।
+          {t.public.noVideos}
         </div>
       )}
     </div>

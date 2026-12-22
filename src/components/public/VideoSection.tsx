@@ -1,20 +1,29 @@
 import Link from 'next/link';
 import { ArrowRight, Play, Video } from 'lucide-react';
 import type { VideoPost } from '@/types/database';
-import { formatBengaliDate } from '@/lib/utils/bangla';
+import type { Locale } from '@/lib/i18n/config';
+import {
+  formatLocalizedDate,
+  getTranslations,
+  localizeCategoryName,
+} from '@/lib/i18n/translations';
 
 interface VideoSectionProps {
   videos: VideoPost[];
   title?: string;
   timezone?: string;
+  locale?: Locale;
 }
 
 export function VideoSection({
   videos,
-  title = 'ভিডিও সংবাদ',
+  title,
   timezone = 'Asia/Dhaka',
+  locale = 'en',
 }: VideoSectionProps) {
   if (videos.length === 0) return null;
+  const t = getTranslations(locale);
+  const heading = title || t.public.videoNews;
 
   return (
     <section className="bg-navy-900 text-white py-10 my-8 border-y-4 border-brand-red">
@@ -24,14 +33,14 @@ export function VideoSection({
             <span className="w-8 h-8 rounded-sm bg-brand-red flex items-center justify-center">
               <Video className="w-4 h-4 text-white" />
             </span>
-            <h2 className="bengali-heading text-xl sm:text-2xl font-bold text-white">{title}</h2>
+            <h2 className="bengali-heading text-xl sm:text-2xl font-bold text-white">{heading}</h2>
           </div>
 
           <Link
             href="/videos"
             className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-gray-200 hover:text-white transition-colors"
           >
-            <span>সব ভিডিও</span>
+            <span>{t.public.watchAllVideos}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -76,14 +85,14 @@ export function VideoSection({
               <div className="p-3.5 flex flex-col flex-1">
                 {video.category && (
                   <span className="text-[11px] font-bold text-red-400 mb-1">
-                    {video.category.name}
+                    {localizeCategoryName(video.category.name, video.category.slug, locale)}
                   </span>
                 )}
                 <h3 className="bengali-heading text-sm sm:text-[15px] font-semibold text-white group-hover:text-red-300 transition-colors line-clamp-2">
                   <Link href={`/videos/${video.slug}`}>{video.title}</Link>
                 </h3>
                 <p className="text-[11px] text-gray-400 mt-auto pt-2.5">
-                  {formatBengaliDate(video.published_at || video.created_at, timezone)}
+                  {formatLocalizedDate(video.published_at || video.created_at, locale, timezone)}
                 </p>
               </div>
             </article>
